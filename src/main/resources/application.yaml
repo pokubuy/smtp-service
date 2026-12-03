@@ -1,0 +1,57 @@
+spring:
+  application:
+    name: smtp-notifications
+  profiles:
+    group:
+      mock: local-smtp
+      int: local-smtp
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USER}
+    password: ${DATABASE_PASSWORD}
+  mail:
+    host: ${SMTP_HOST}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USER}
+    password: ${SMTP_PASSWORD}
+    properties:
+      "[mail.smtp.auth]": true
+      "[mail.smtp.starttls.enable]": true
+      "[mail.smtp.starttls.required]": true
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.ssl.protocols]": "TLSv1.3 TLSv1.2"
+      "[mail.smtp.connectiontimeout]": 4000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
+      "[mail.smtp.from]": ${SMTP_ENVELOPE_FROM:${SMTP_FROM}}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: smtp-notifications
+      enable-auto-commit: false
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+    listener:
+      ack-mode: record
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+notifications:
+  from: ${SMTP_FROM}
+  account-host: ${NOTIFICATION_ACCOUNT_HOST}
+  encryption-key: ${NOTIFICATION_ENCRYPTION_KEY}
+  bounce-token: ${SMTP_BOUNCE_TOKEN}
+  kafka-topic: ${NOTIFICATION_KAFKA_TOPIC:notifications.email.v1}
+management:
+  server:
+    port: ${MANAGEMENT_PORT:8081}
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  metrics:
+    distribution:
+      slo:
+        "[notifications.smtp.acceptance]": "250ms,500ms,1s,2s,5s,10s,30s,60s,120s,300s"

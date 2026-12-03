@@ -1,0 +1,652 @@
+{
+  "uid": "pokubuy-notifications",
+  "title": "Pokubuy — SMTP-уведомления",
+  "description": "Очередь, отправка через SMTP, повторы и возвраты.",
+  "tags": [
+    "pokubuy",
+    "smtp"
+  ],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-15m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Сбор метрик",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "min(up{job=\"notifications\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Недоступен",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "Доступен",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Ожидают отправки",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "max(notifications_queue_messages{state=\"QUEUED\"})",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Возраст самого старого задания",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "max(notifications_queue_oldest_pending_seconds)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Принято SMTP за выбранный период",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "round(sum(increase(notifications_smtp_acceptance_seconds_count[$__range])))",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "textMode": "value"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Очередь",
+      "description": "Ожидающие задания включают отложенные повторы.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "max(notifications_queue_messages{state=\"QUEUED\"})",
+          "legendFormat": "Ожидают",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "B",
+          "expr": "max(notifications_queue_messages{state=\"SENDING\"})",
+          "legendFormat": "В обработке",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Входящие события в минуту",
+      "description": "Дубликат UUID учитывается отдельно. Новое письмо ставится в очередь только один раз.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(notifications_events_total{result=\"enqueued\"}[$__rate_interval])) * 60",
+          "legendFormat": "Поставлено в очередь",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(notifications_events_total{result=\"duplicate\"}[$__rate_interval])) * 60",
+          "legendFormat": "Дубликаты",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Принято SMTP в минуту",
+      "description": "Релей принял письмо. Доставка в почтовый ящик зависит от провайдера.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "sum by (type) (rate(notifications_smtp_acceptance_seconds_count[$__rate_interval])) * 60",
+          "legendFormat": "{{type}}",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Повторы и отказы в минуту",
+      "description": "Возвраты после приёма учитываются отдельно от отказов во время отправки.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(notifications_smtp_retries_total[$__rate_interval])) * 60",
+          "legendFormat": "Запланированные повторы",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(notifications_smtp_failed_total[$__rate_interval])) * 60",
+          "legendFormat": "Задания в FAILED",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(rate(notifications_smtp_attempts_total{outcome=\"PERMANENT_REJECTION\"}[$__rate_interval])) * 60",
+          "legendFormat": "Окончательные отказы SMTP",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "D",
+          "expr": "sum(rate(notifications_smtp_bounces_total[$__rate_interval])) * 60",
+          "legendFormat": "Асинхронные bounce",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Время до приёма релеем",
+      "description": "От записи в PostgreSQL до ответа SMTP. Окно расчёта 5 минут.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(notifications_smtp_acceptance_seconds_bucket[5m])))",
+          "legendFormat": "p95",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(notifications_smtp_acceptance_seconds_sum[5m])) / sum(rate(notifications_smtp_acceptance_seconds_count[5m]))",
+          "legendFormat": "Среднее",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Приём релеем в пределах целевого времени",
+      "description": "Доля среди принятых релеем за последние 30 минут. При отсутствии отправок доля не рассчитывается.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "pokubuy-prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(notifications_smtp_acceptance_seconds_bucket{type=\"ACCOUNT_REGISTERED\",le=\"60.0\"}[30m])) / sum(rate(notifications_smtp_acceptance_seconds_count{type=\"ACCOUNT_REGISTERED\"}[30m]))",
+          "legendFormat": "Подтверждение ≤ 60 с",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(notifications_smtp_acceptance_seconds_bucket{type!=\"ACCOUNT_REGISTERED\",le=\"300.0\"}[30m])) / sum(rate(notifications_smtp_acceptance_seconds_count{type!=\"ACCOUNT_REGISTERED\"}[30m]))",
+          "legendFormat": "Остальные ≤ 300 с",
+          "instant": false,
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "pokubuy-prometheus"
+          },
+          "refId": "C",
+          "expr": "vector(0.99)",
+          "legendFormat": "Цель 99%",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "fillOpacity": 12,
+            "lineWidth": 2,
+            "showPoints": "never"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    }
+  ]
+}

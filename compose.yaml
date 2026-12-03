@@ -1,0 +1,46 @@
+services:
+  notifications:
+    build: .
+    environment:
+      SPRING_PROFILES_ACTIVE: mock
+      DATABASE_URL: jdbc:postgresql://postgres:5432/notifications
+      SMTP_HOST: mailpit
+    ports:
+      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: notifications
+      POSTGRES_USER: notifications
+      POSTGRES_PASSWORD: local-notifications
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "notifications", "-d", "notifications"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+    volumes:
+      - notifications_data:/var/lib/postgresql/data
+  mailpit:
+    image: ghcr.io/axllent/mailpit:v1.33.1
+    ports:
+      - "127.0.0.1:8025:8025"
+
+  prometheus:
+    extends:
+      file: monitoring/compose.yaml
+      service: prometheus
+  grafana:
+    extends:
+      file: monitoring/compose.yaml
+      service: grafana
+
+volumes:
+  notifications_data:
+  prometheus_data:
+  grafana_data:

@@ -1,0 +1,20 @@
+spring:
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/notifications}
+    username: ${DATABASE_USER:notifications}
+    password: ${DATABASE_PASSWORD:local-notifications}
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ""
+    password: ""
+    properties:
+      "[mail.smtp.auth]": false
+      "[mail.smtp.starttls.enable]": false
+      "[mail.smtp.starttls.required]": false
+      "[mail.smtp.from]": ${SMTP_FROM:no-reply@pokubuy.test}
+notifications:
+  from: ${SMTP_FROM:no-reply@pokubuy.test}
+  account-host: ${NOTIFICATION_ACCOUNT_HOST:account.pokubuy.test}
+  encryption-key: ${NOTIFICATION_ENCRYPTION_KEY:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=}
+  bounce-token: ${SMTP_BOUNCE_TOKEN:local-development-bounce-token-only}
