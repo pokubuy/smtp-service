@@ -5,6 +5,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.validation.Validator;
 import org.springframework.stereotype.Service;
 
+import java.util.UUID;
+
 @Service
 final class EventIntake {
     private final NotificationSettings settings;
@@ -25,10 +27,27 @@ final class EventIntake {
     }
 
     boolean accept(NotificationEvent event) {
-        if (event == null || !validator.validate(event).isEmpty()) {
+        if (event == null || event.type() == NotificationType.BACKEND_MAIL || event.relayedMail() != null) {
+            throw new IllegalArgumentException("Invalid notification event");
+        }
+        validateFields(event);
+        event.validateContent(settings.accountHost());
+        return enqueue(event);
+    }
+
+    void acceptBackendMail(UUID id, String recipient, NotificationEvent.RelayedMail mail) {
+        var event = new NotificationEvent(id, NotificationType.BACKEND_MAIL, recipient, null, null, null, null, mail);
+        validateFields(event);
+        enqueue(event);
+    }
+
+    private void validateFields(NotificationEvent event) {
+        if (!validator.validate(event).isEmpty()) {
             throw new IllegalArgumentException("Invalid notification event fields");
         }
-        event.validateContent(settings.accountHost());
+    }
+
+    private boolean enqueue(NotificationEvent event) {
         boolean queued = queue.enqueue(event.eventId(), cipher.encrypt(event));
         (queued ? enqueued : duplicates).increment();
         return queued;

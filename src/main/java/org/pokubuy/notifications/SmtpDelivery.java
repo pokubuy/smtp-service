@@ -35,8 +35,15 @@ final class SmtpDelivery {
             mime.setValidateAddresses(true);
             mime.setFrom(from);
             mime.setTo(event.recipient());
-            mime.setSubject(event.type().subject);
-            mime.setText(body(event));
+            if (event.relayedMail() == null) {
+                mime.setSubject(event.type().subject);
+                mime.setText(body(event));
+            } else {
+                var mail = event.relayedMail();
+                mime.setSubject(mail.subject());
+                mime.setText(mail.body());
+                message.setHeader("X-Pokubuy-Notification-Id", Long.toString(mail.notificationId()));
+            }
             message.setHeader("Message-ID", "<" + event.eventId() + "@" + messageIdDomain + ">");
             sender.send(message);
             return new Result(Outcome.ACCEPTED, null);

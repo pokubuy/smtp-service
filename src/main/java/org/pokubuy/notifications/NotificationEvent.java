@@ -15,8 +15,14 @@ record NotificationEvent(
         @Size(max = 120) String reference,
         @Size(max = 120) String status,
         @Size(max = 2048) String actionUrl,
-        @Size(max = 240) String details
+        @Size(max = 240) String details,
+        RelayedMail relayedMail
 ) {
+    NotificationEvent(UUID eventId, NotificationType type, String recipient, String reference,
+                      String status, String actionUrl, String details) {
+        this(eventId, type, recipient, reference, status, actionUrl, details, null);
+    }
+
     void validateContent(String accountHost) {
         switch (type) {
             case ACCOUNT_REGISTERED, PASSWORD_RESET -> validateAccountLink(accountHost);
@@ -45,4 +51,6 @@ record NotificationEvent(
             throw new IllegalArgumentException(field + " is required for this event type");
         }
     }
+
+    record RelayedMail(long notificationId, String subject, String body) {}
 }

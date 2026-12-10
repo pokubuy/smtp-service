@@ -25,6 +25,21 @@ Invoke-RestMethod -Uri "http://localhost:8080/mock/events/$eventId"
 
 Письмо появится в [Mailpit](http://localhost:8025). Адрес в письме демонстрационный. Состояние `SMTP_ACCEPTED` означает, что SMTP-релей принял письмо. Повтор того же события вернёт `queued: false`. Для остановки стенда выполните `docker compose down`.
 
+## Общий стенд с gateway и backend
+
+Разместите репозитории `gateway` и `smtp-service` рядом. Из папки `gateway` выполните:
+
+```powershell
+git submodule update --init
+docker compose -f docker-compose.int.yaml up --build -d
+```
+
+Для другого расположения репозитория задайте `SMTP_SERVICE_CONTEXT`. В общем стенде `backend` передаёт письма из своего outbox на внутренний порт `smtp-service:2525` с SMTP-аутентификацией. SMTP-сервис сохраняет письмо в своей очереди до подтверждения приёма и использует исходный `X-Pokubuy-Notification-Id` для устранения дублей. Письмо сохраняет тему, текст и получателя. В качестве SMTP-релея на стенде используется [Mailpit](http://localhost:8025). [Дашборд SMTP](http://localhost:3000/d/pokubuy-notifications) показывает такие письма под типом `BACKEND_MAIL`.
+
+Канал включается профилем `backend-relay`. Compose передаёт обоим сервисам общий `SMTP_RELAY_PASSWORD` для пользователя `backend` и согласованный адрес отправителя через `SMTP_RELAY_FROM`. Входящий порт доступен в сети Compose. Для независимых источников писем, использующих одну очередь, задайте разные `SMTP_RELAY_SOURCE`. Уведомления из Kafka по-прежнему поступают из топика `notifications.email.v1`.
+
+Чтобы проверить передачу письма от backend, дождитесь строки `Migrations completed` в журнале `user-service` при первом запуске. Зарегистрируйте покупателя через gateway и создайте обращение в поддержку. В Mailpit должно появиться письмо «Новое обращение в поддержку». Для приветственных писем при регистрации требуется издатель события `ACCOUNT_CREATED`.
+
 ## Проверка с настоящим user-service
 
 Из корня проекта запустите Keycloak, user-service, Kafka, очередь и Mailpit.
@@ -116,3 +131,12 @@ mvn verify
 ```
 
 SMTP-тесты используют локальный тестовый сервер. Чтобы также прогнать сценарии с очередью, укажите JDBC URL отдельной тестовой базы PostgreSQL в `NOTIFICATIONS_TEST_DATABASE_URL`, а при необходимости укажите `NOTIFICATIONS_TEST_DATABASE_USER` и `NOTIFICATIONS_TEST_DATABASE_PASSWORD`. По умолчанию тестовый пользователь — `postgres`, пароль пустой. Интеграционные тесты проверяют запись события, повторы, обработку bounce и отказ при неподходящем домене ссылки.
+
+Этот же набор проверяет приём письма через внутренний SMTP с аутентификацией и повторную передачу записи outbox. Для сквозного теста запустите общий стенд и дождитесь завершения миграций Keycloak. Затем выполните из папки `smtp-service`:
+
+```powershell
+$env:NOTIFICATIONS_TEST_GATEWAY_URL = 'http://127.0.0.1:8080'
+mvn -Dtest=GatewaySmtpIntegrationTest verify
+```
+
+Тест создаёт покупателя и обращение через gateway, находит письмо в Mailpit и по его `Message-ID` проверяет, что оно прошло через очередь SMTP-сервиса. Для нестандартного адреса Mailpit задайте `NOTIFICATIONS_TEST_MAILPIT_URL`.

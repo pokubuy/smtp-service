@@ -18,7 +18,8 @@ enum NotificationType {
     WALLET_CREDITED("Зачисление средств", "На электронный счёт зачислены средства."),
     WALLET_WITHDRAWN("Вывод средств", "Со счёта выполнен вывод средств."),
     WALLET_REFUNDED("Возврат средств", "По операции оформлен возврат."),
-    LISTING_MODERATED("Решение по модерации услуги", "Модерация услуги завершена.");
+    LISTING_MODERATED("Решение по модерации услуги", "Модерация услуги завершена."),
+    BACKEND_MAIL("", "");
 
     final String subject;
     final String description;
